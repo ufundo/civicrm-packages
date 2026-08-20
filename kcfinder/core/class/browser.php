@@ -711,192 +711,192 @@ class browser extends uploader {
             !@copy($file['tmp_name'], $target)
         ) {
             @unlink($file['tmp_name']);
-            return $this->htmlData($file['name']) . ": " . $this->label("Cannot move uploaded file to target folder.");
-        } elseif (function_exists('chmod'))
-            chmod($target, $this->config['filePerms']);
+                return $this->htmlData($file['name']) . ": " . $this->label("Cannot move uploaded file to target folder.");
+            } elseif (function_exists('chmod'))
+                chmod($target, $this->config['filePerms']);
 
-        $this->makeThumb($target);
-        return "/" . basename($target);
-    }
-
-    protected function sendDefaultThumb($file=null) {
-        if ($file !== null) {
-            $ext = file::getExtension($file);
-            $thumb = "themes/{$this->config['theme']}/img/files/big/$ext.png";
+            $this->makeThumb($target);
+            return "/" . basename($target);
         }
-        if (!isset($thumb) || !file_exists($thumb))
-            $thumb = "themes/{$this->config['theme']}/img/files/big/..png";
-        header("Content-Type: image/png");
-        readfile($thumb);
-        die;
-    }
 
-    protected function getFiles($dir) {
-        $thumbDir = "{$this->config['uploadDir']}/{$this->config['thumbsDir']}/$dir";
-        $dir = "{$this->config['uploadDir']}/$dir";
-        $return = array();
-        $files = dir::content($dir, array('types' => "file"));
-        if ($files === false)
-            return $return;
+        protected function sendDefaultThumb($file=null) {
+            if ($file !== null) {
+                $ext = file::getExtension($file);
+                $thumb = "themes/{$this->config['theme']}/img/files/big/$ext.png";
+            }
+            if (!isset($thumb) || !file_exists($thumb))
+                $thumb = "themes/{$this->config['theme']}/img/files/big/..png";
+            header("Content-Type: image/png");
+            readfile($thumb);
+            die;
+        }
 
-        foreach ($files as $file) {
+        protected function getFiles($dir) {
+            $thumbDir = "{$this->config['uploadDir']}/{$this->config['thumbsDir']}/$dir";
+            $dir = "{$this->config['uploadDir']}/$dir";
+            $return = array();
+            $files = dir::content($dir, array('types' => "file"));
+            if ($files === false)
+                return $return;
 
-            $img = new fastImage($file);
-            $type = $img->getType();
+            foreach ($files as $file) {
 
-            if ($type !== false) {
-                $size = $img->getSize($file);
-                if (is_array($size) && count($size)) {
-                    $thumb_file = "$thumbDir/" . basename($file);
-                    if (!is_file($thumb_file))
-                        $this->makeThumb($file, false);
-                    $smallThumb =
-                        ($size[0] <= $this->config['thumbWidth']) &&
-                        ($size[1] <= $this->config['thumbHeight']) &&
-                        in_array($type, array("gif", "jpeg", "png"));
+                $img = new fastImage($file);
+                $type = $img->getType();
+
+                if ($type !== false) {
+                    $size = $img->getSize($file);
+                    if (is_array($size) && count($size)) {
+                        $thumb_file = "$thumbDir/" . basename($file);
+                        if (!is_file($thumb_file))
+                            $this->makeThumb($file, false);
+                        $smallThumb =
+                            ($size[0] <= $this->config['thumbWidth']) &&
+                            ($size[1] <= $this->config['thumbHeight']) &&
+                            in_array($type, array("gif", "jpeg", "png"));
+                    } else
+                        $smallThumb = false;
                 } else
                     $smallThumb = false;
-            } else
-                $smallThumb = false;
 
-            $img->close();
+                $img->close();
 
-            $stat = stat($file);
-            if ($stat === false) continue;
-            $name = basename($file);
-            $ext = file::getExtension($file);
-            $bigIcon = file_exists("themes/{$this->config['theme']}/img/files/big/$ext.png");
-            $smallIcon = file_exists("themes/{$this->config['theme']}/img/files/small/$ext.png");
-            $thumb = file_exists("$thumbDir/$name");
-            $return[] = array(
-                'name' => stripcslashes($name),
-                'size' => $stat['size'],
-                'mtime' => $stat['mtime'],
-                'date' => @strftime($this->dateTimeSmall, $stat['mtime']),
-                'readable' => is_readable($file),
-                'writable' => file::isWritable($file),
-                'bigIcon' => $bigIcon,
-                'smallIcon' => $smallIcon,
-                'thumb' => $thumb,
-                'smallThumb' => $smallThumb
-            );
+                $stat = stat($file);
+                if ($stat === false) continue;
+                $name = basename($file);
+                $ext = file::getExtension($file);
+                $bigIcon = file_exists("themes/{$this->config['theme']}/img/files/big/$ext.png");
+                $smallIcon = file_exists("themes/{$this->config['theme']}/img/files/small/$ext.png");
+                $thumb = file_exists("$thumbDir/$name");
+                $return[] = array(
+                    'name' => stripcslashes($name),
+                    'size' => $stat['size'],
+                    'mtime' => $stat['mtime'],
+                    'date' => @strftime($this->dateTimeSmall, $stat['mtime']),
+                    'readable' => is_readable($file),
+                    'writable' => file::isWritable($file),
+                    'bigIcon' => $bigIcon,
+                    'smallIcon' => $smallIcon,
+                    'thumb' => $thumb,
+                    'smallThumb' => $smallThumb
+                );
+            }
+            return $return;
         }
-        return $return;
-    }
 
-    protected function getTree($dir, $index=0) {
-        $path = explode("/", $dir);
+        protected function getTree($dir, $index=0) {
+            $path = explode("/", $dir);
 
-        $pdir = "";
-        for ($i = 0; ($i <= $index && $i < count($path)); $i++)
-            $pdir .= "/{$path[$i]}";
-        if (strlen($pdir))
-            $pdir = substr($pdir, 1);
+            $pdir = "";
+            for ($i = 0; ($i <= $index && $i < count($path)); $i++)
+                $pdir .= "/{$path[$i]}";
+            if (strlen($pdir))
+                $pdir = substr($pdir, 1);
 
-        $fdir = "{$this->config['uploadDir']}/$pdir";
+            $fdir = "{$this->config['uploadDir']}/$pdir";
 
-        $dirs = $this->getDirs($fdir);
+            $dirs = $this->getDirs($fdir);
 
-        if (is_array($dirs) && count($dirs) && ($index <= count($path) - 1)) {
+            if (is_array($dirs) && count($dirs) && ($index <= count($path) - 1)) {
 
-            foreach ($dirs as $i => $cdir) {
-                if ($cdir['hasDirs'] &&
-                    (
-                        ($index == count($path) - 1) ||
-                        ($cdir['name'] == $path[$index + 1])
-                    )
-                ) {
-                    $dirs[$i]['dirs'] = $this->getTree($dir, $index + 1);
-                    if (!is_array($dirs[$i]['dirs']) || !count($dirs[$i]['dirs'])) {
-                        unset($dirs[$i]['dirs']);
-                        continue;
+                foreach ($dirs as $i => $cdir) {
+                    if ($cdir['hasDirs'] &&
+                        (
+                            ($index == count($path) - 1) ||
+                            ($cdir['name'] == $path[$index + 1])
+                        )
+                    ) {
+                        $dirs[$i]['dirs'] = $this->getTree($dir, $index + 1);
+                        if (!is_array($dirs[$i]['dirs']) || !count($dirs[$i]['dirs'])) {
+                            unset($dirs[$i]['dirs']);
+                            continue;
+                        }
                     }
                 }
-            }
-        } else
-            return false;
+            } else
+                return false;
 
-        return $dirs;
-    }
-
-    protected function postDir($existent=true) {
-        $dir = $this->typeDir;
-        if (isset($_POST['dir']))
-            $dir .= "/" . $_POST['dir'];
-        if (!$this->checkFilePath($dir))
-            $this->errorMsg("Unknown error.");
-        if ($existent && (!is_dir($dir) || !is_readable($dir)))
-            $this->errorMsg("Inexistant or inaccessible folder.");
-        return $dir;
-    }
-
-    protected function getDir($existent=true) {
-        $dir = $this->typeDir;
-        if (isset($_GET['dir']))
-            $dir .= "/" . $_GET['dir'];
-        if (!$this->checkFilePath($dir))
-            $this->errorMsg("Unknown error.");
-        if ($existent && (!is_dir($dir) || !is_readable($dir)))
-            $this->errorMsg("Inexistant or inaccessible folder.");
-        return $dir;
-    }
-
-    protected function getDirs($dir) {
-        $dirs = dir::content($dir, array('types' => "dir"));
-        $return = array();
-        if (is_array($dirs)) {
-            $writable = dir::isWritable($dir);
-            foreach ($dirs as $cdir) {
-                $info = $this->getDirInfo($cdir);
-                if ($info === false) continue;
-                $info['removable'] = $writable && $info['writable'];
-                $return[] = $info;
-            }
+            return $dirs;
         }
-        return $return;
-    }
 
-    protected function getDirInfo($dir, $removable=false) {
-        if ((substr(basename($dir), 0, 1) == ".") || !is_dir($dir) || !is_readable($dir))
-            return false;
-        $dirs = dir::content($dir, array('types' => "dir"));
-        if (is_array($dirs)) {
-            foreach ($dirs as $key => $cdir)
-                if (substr(basename($cdir), 0, 1) == ".")
-                    unset($dirs[$key]);
-            $hasDirs = count($dirs) ? true : false;
-        } else
-            $hasDirs = false;
+        protected function postDir($existent=true) {
+            $dir = $this->typeDir;
+            if (isset($_POST['dir']))
+                $dir .= "/" . $_POST['dir'];
+            if (!$this->checkFilePath($dir))
+                $this->errorMsg("Unknown error.");
+            if ($existent && (!is_dir($dir) || !is_readable($dir)))
+                $this->errorMsg("Inexistant or inaccessible folder.");
+            return $dir;
+        }
 
-        $writable = dir::isWritable($dir);
-        $info = array(
-            'name' => stripslashes(basename($dir)),
-            'readable' => is_readable($dir),
-            'writable' => $writable,
-            'removable' => $removable && $writable && dir::isWritable(dirname($dir)),
-            'hasDirs' => $hasDirs
-        );
+        protected function getDir($existent=true) {
+            $dir = $this->typeDir;
+            if (isset($_GET['dir']))
+                $dir .= "/" . $_GET['dir'];
+            if (!$this->checkFilePath($dir))
+                $this->errorMsg("Unknown error.");
+            if ($existent && (!is_dir($dir) || !is_readable($dir)))
+                $this->errorMsg("Inexistant or inaccessible folder.");
+            return $dir;
+        }
 
-        if ($dir == "{$this->config['uploadDir']}/{$this->session['dir']}")
-            $info['current'] = true;
+        protected function getDirs($dir) {
+            $dirs = dir::content($dir, array('types' => "dir"));
+            $return = array();
+            if (is_array($dirs)) {
+                $writable = dir::isWritable($dir);
+                foreach ($dirs as $cdir) {
+                    $info = $this->getDirInfo($cdir);
+                    if ($info === false) continue;
+                    $info['removable'] = $writable && $info['writable'];
+                    $return[] = $info;
+                }
+            }
+            return $return;
+        }
 
-        return $info;
-    }
+        protected function getDirInfo($dir, $removable=false) {
+            if ((substr(basename($dir), 0, 1) == ".") || !is_dir($dir) || !is_readable($dir))
+                return false;
+            $dirs = dir::content($dir, array('types' => "dir"));
+            if (is_array($dirs)) {
+                foreach ($dirs as $key => $cdir)
+                    if (substr(basename($cdir), 0, 1) == ".")
+                        unset($dirs[$key]);
+                $hasDirs = count($dirs) ? true : false;
+            } else
+                $hasDirs = false;
 
-    protected function output($data=null, $template=null) {
-        if (!is_array($data)) $data = array();
-        if ($template === null)
-            $template = $this->action;
+            $writable = dir::isWritable($dir);
+            $info = array(
+                'name' => stripslashes(basename($dir)),
+                'readable' => is_readable($dir),
+                'writable' => $writable,
+                'removable' => $removable && $writable && dir::isWritable(dirname($dir)),
+                'hasDirs' => $hasDirs
+            );
 
-        if (file_exists("tpl/tpl_$template.php")) {
-            ob_start();
-            $eval = "unset(\$data);unset(\$template);unset(\$eval);";
-            $_ = $data;
-            foreach (array_keys($data) as $key)
-                if (preg_match('/^[a-z\d_]+$/i', $key))
-                    $eval .= "\$$key=\$_['$key'];";
-            $eval .= "unset(\$_);require \"tpl/tpl_$template.php\";";
-            eval($eval);
+            if ($dir == "{$this->config['uploadDir']}/{$this->session['dir']}")
+                $info['current'] = true;
+
+            return $info;
+        }
+
+        protected function output($data=null, $template=null) {
+            if (!is_array($data)) $data = array();
+            if ($template === null)
+                $template = $this->action;
+
+            if (file_exists("tpl/tpl_$template.php")) {
+                ob_start();
+                $eval = "unset(\$data);unset(\$template);unset(\$eval);";
+                $_ = $data;
+                foreach (array_keys($data) as $key)
+                    if (preg_match('/^[a-z\d_]+$/i', $key))
+                        $eval .= "\$$key=\$_['$key'];";
+                $eval .= "unset(\$_);require \"tpl/tpl_$template.php\";";
+                eval($eval);
             return ob_get_clean();
         }
 
